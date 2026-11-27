@@ -5,7 +5,7 @@ Home Assistant (HA) and a websocket relay. The relay exposes the HA websocket AP
 ## Deployment
 
 - Runs on a Raspberry Pi: `ssh pi1` (hostname `raspberrypi`).
-- Deployed directory on the Pi: `~/metaframe-home-assistant` (a git clone of `github.com/metapages/metaframe-home-assistant`, same commit as this repo, `1c94dcc`).
+- Deployed directory on the Pi: `~/metaframe-home-assistant` (a git clone of `github.com/metapages/metaframe-home-assistant`, tracks `main`).
 - Start/stop on the Pi: `just run` / `just down` (docker compose).
 - After `git pull` on the Pi, run `docker compose restart websocket-relay`. `index.js` is a single-file bind mount, and git replaces the file, so the container keeps the old file.
 - Containers (both `network_mode: host`, `restart: unless-stopped`):
@@ -71,7 +71,7 @@ Other issues found:
 - Bulbs are `available` again (last seen ~21:47 UTC).
 - Token fixed: relay reads `HA_TOKEN` from env. docker compose passes it from `~/metaframe-home-assistant/.env` on the Pi (mode 600, not in git).
 - New token: long-lived, client name `websocket-relay-2026-11-26`, 10 years. The old leaked token (`ec0da9f2…`) is deleted in HA.
-- Changes committed on branch `get-working`. The Pi tracks `get-working`.
+- Changes merged to `main`. The Pi tracks `main`.
 
 ## Update 2026-11-27
 
