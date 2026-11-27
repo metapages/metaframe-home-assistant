@@ -26,6 +26,7 @@ services:
     network_mode: host
     environment:
       - "PORT_HOME_ASSISTANT=${PORT_HOME_ASSISTANT:-8123}"
+      - "HA_TOKEN=${HA_TOKEN}"
     volumes:
       - ./websocket-relay/index.js:/repo/index.js
       - ./websocket-relay/justfile:/repo/justfile

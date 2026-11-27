@@ -1,0 +1,75 @@
+# metaframe-home-assistant
+
+Home Assistant (HA) and a websocket relay. The relay exposes the HA websocket API through the metapage router, so superslides/metaframes can control lights.
+
+## Deployment
+
+- Runs on a Raspberry Pi: `ssh pi1` (hostname `raspberrypi`).
+- Deployed directory on the Pi: `~/metaframe-home-assistant` (a git clone of `github.com/metapages/metaframe-home-assistant`, same commit as this repo, `1c94dcc`).
+- Start/stop on the Pi: `just run` / `just down` (docker compose).
+- Containers (both `network_mode: host`, `restart: unless-stopped`):
+  - `homeassistant`: image `ghcr.io/home-assistant/home-assistant:stable`, config in `./config` (only on the Pi, not in git).
+  - `metaframe-home-assistant-websocket-relay-1`: built from `websocket-relay/`. Runs `just dev` → watchexec → `node index.js`.
+
+## Access
+
+- HA web UI, LAN: http://192.168.4.137:8123
+- HA web UI, Tailscale: http://100.124.169.62:8123
+- Relay public endpoint: `wss://router.metapage.io/home-assistant-835435`
+
+## How the relay works
+
+- `websocket-relay/index.js` connects to `ws://localhost:8123/api/websocket` (HA) and to the router URL (`WSS_RELAY` in `websocket-relay/justfile`).
+- It authenticates to HA locally with a long-lived access token.
+- A client sends `{"request": {...HA websocket command...}}` to the router URL. The relay sets `id` and forwards the request to HA. HA results go back to the router.
+- Anyone with the router URL can send any HA command. This is intended (the URL is the secret).
+- Test from a Mac (Node 22+ has a global `WebSocket`):
+
+```js
+const ws = new WebSocket("wss://router.metapage.io/home-assistant-835435");
+ws.onopen = () => ws.send(JSON.stringify({ request: { type: "get_states" } }));
+ws.onmessage = (e) => console.log(String(e.data).slice(0, 300));
+```
+
+- Other useful requests: `{"type":"zha/devices"}` (Zigbee devices, `available`, `last_seen`, `lqi`).
+
+## Hardware and integrations
+
+- Zigbee coordinator: ConBee II USB (`/dev/serial/by-id/usb-dresden_elektronik_ingenieurtechnik_GmbH_ConBee_II_DE2449814-if00` → `/dev/ttyACM0`), integration ZHA.
+- Lights: `light.sengled_light1`, `light.sengled_light2` (Sengled E11-N1EA, Zigbee).
+- Switches: `switch.smartplug01`, `switch.smartplug02` (TP-Link Kasa, integration `tplink`).
+- Other integrations: plex, bluetooth, thread, sun, radio_browser, google_translate, shopping_list.
+
+## Diagnosis 2026-11-26
+
+Problem reported: "lights not working, maybe websocket broken".
+
+Findings:
+
+- Both containers run. HA web UI returns HTTP 200.
+- Relay works end to end: `get_states` sent to the router URL returns the full state list.
+- The websocket does NOT need an upgrade.
+- Cause: both Sengled bulbs are `unavailable` in ZHA:
+  - sengled-light1: last seen 2026-11-26 06:21 UTC.
+  - sengled-light2: last seen 2026-11-24 06:23 UTC (17 min after the Pi rebooted).
+  - ConBee coordinator LQI is 17 (low).
+- TP-Link smart plugs are on and work.
+
+Next steps (not done yet):
+
+1. Make sure the bulbs have power (wall switch on). Wait 1–2 min for them to rejoin.
+2. If the signal is weak: put the ConBee on a USB extension cable, away from the Pi.
+3. If still unavailable: factory reset each bulb (power off/on ~10 times), then re-pair in HA: Settings → Devices → Zigbee (ZHA) → Add device.
+
+Other issues found:
+
+- HA version is 2025.9.1 (old). Upgrade on the Pi: `docker compose pull && docker compose up -d`.
+- The Plex integration logs connection errors every 10 min. Remove it if not used.
+- The Pi has no RTC. After boot, log timestamps can show an old date (for example 2025-10-27) until NTP syncs. Do not trust relay log dates near a reboot.
+
+## Update 2026-11-26 (later)
+
+- Bulbs are `available` again (last seen ~21:47 UTC).
+- Token fixed: relay reads `HA_TOKEN` from env. docker compose passes it from `~/metaframe-home-assistant/.env` on the Pi (mode 600, not in git).
+- New token: long-lived, client name `websocket-relay-2026-11-26`, 10 years. The old leaked token (`ec0da9f2…`) is deleted in HA.
+- `index.js` and `docker-compose.yml` were copied to the Pi with scp. They are not committed yet. After commit + push, run `git pull` on the Pi.

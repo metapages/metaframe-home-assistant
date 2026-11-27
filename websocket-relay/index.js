@@ -9,6 +9,11 @@ const options = {
 
 const WSS_HA = process.env.WSS_HA;
 const WSS_RELAY = process.env.WSS_RELAY;
+const HA_TOKEN = process.env.HA_TOKEN;
+if (!HA_TOKEN) {
+    console.error("HA_TOKEN is not set");
+    process.exit(1);
+}
 
 console.log(`WEBSOCKET RELAY: ${WSS_HA} <=> ${WSS_RELAY}`);
 
@@ -20,7 +25,7 @@ let requestId = 1;
 ws_ha.addEventListener('open', () => {
     console.log(`🟢 OPEN ${WSS_HA}`)
     // Authenticate here, keep it local, we'll expose the raw API to an obfuscated URL
-    const authResponse = { "type": "auth", "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJlYzBkYTlmMmVjYjQ0ZWNkOTU5ZjIzM2FiMDhhYmYxMiIsImlhdCI6MTc2MDQxNjQzOCwiZXhwIjoyMDc1Nzc2NDM4fQ.2H5MZjzEA-L8okoff6Mgygq9GLmNMIZRZX91PIncKC8" };
+    const authResponse = { "type": "auth", "access_token": HA_TOKEN };
     ws_ha.send(JSON.stringify(authResponse));
 });
 ws_relay.addEventListener('open', () => {
