@@ -78,3 +78,11 @@ Other issues found:
 - HA upgraded 2025.9.1 → 2026.11.3 (`docker compose pull home-assistant && docker compose up -d home-assistant`). Config backup before upgrade: `~/ha-config-backup-2026-11-27.tgz` on the Pi.
 - Plex integration removed.
 - HA 2026.11 closes the websocket if any non-auth message arrives before `auth_ok`. A router client sends `get_states` often, so the relay now queues requests until `auth_ok` (max 100).
+
+## Update 2026-11-27 (upgrades)
+
+- Relay: Node 26 (`node:26-alpine3.24`), no `ws` dependency (uses Node's global `WebSocket`). Dependabot alerts fixed.
+- Pi: `apt full-upgrade` in Debian 12 bookworm (oldstable), then reboot. Kernel 6.12.115, Docker 29.10.1, compose plugin 5.8.1.
+- Run long apt commands on the Pi with `nohup` in the background. An SSH timeout can kill apt.
+- The apt repo `https://proget.makedeb.org prebuilt-mpr` is no longer signed. `apt update` shows an error for it. Remove it if not needed.
+- Not done: upgrade to Debian 13 trixie. Do it with someone at the Pi.
