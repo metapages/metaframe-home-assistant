@@ -21,6 +21,9 @@ const ws_ha = new ReconnectingWebSocket(WSS_HA, [], options);
 const ws_relay = new ReconnectingWebSocket(WSS_RELAY, [], options);
 
 let requestId = 1;
+// HA closes the connection on any non-auth message before auth_ok, so queue requests until then
+let haAuthenticated = false;
+const pendingRequests = [];
 
 ws_ha.addEventListener('open', () => {
     console.log(`🟢 OPEN ${WSS_HA}`)
@@ -40,7 +43,9 @@ ws_ha.addEventListener('message', ({ data }) => {
             break;
         case "auth_ok":
             console.log(`👉 message ${WSS_HA} ${data}`);
+            haAuthenticated = true;
             ws_ha.send(JSON.stringify({ "id": ++requestId, "type": "get_services" }));
+            pendingRequests.splice(0).forEach(sendToHa);
             break;
         default:
             ws_relay.send(data);
@@ -51,10 +56,20 @@ ws_relay.addEventListener('message', ({ data }) => {
     console.log(`👉 message ${WSS_RELAY} ${data}`)
     const message = JSON.parse(data);
     if (message.request) {
-        message.request.id = ++requestId;
-        ws_ha.send(typeof (message.request) === "object" ? JSON.stringify((message.request)) : message.request);
+        if (haAuthenticated) {
+            sendToHa(message.request);
+        } else {
+            pendingRequests.push(message.request);
+            if (pendingRequests.length > 100) pendingRequests.shift();
+        }
     }
 });
+
+const sendToHa = (request) => {
+    if (typeof request === "string") request = JSON.parse(request);
+    request.id = ++requestId;
+    ws_ha.send(JSON.stringify(request));
+};
 
 ws_ha.addEventListener('error', (e) => {
     console.log(`❗ error ${WSS_HA} ${JSON.stringify(e.message)}`)
@@ -65,6 +80,7 @@ ws_relay.addEventListener('error', (e) => {
 
 ws_ha.addEventListener('close', () => {
     console.log(`🟥 close ${WSS_HA}`)
+    haAuthenticated = false;
 });
 ws_relay.addEventListener('close', () => {
     console.log(`🟥 close ${WSS_RELAY}`)
