@@ -1,8 +1,6 @@
 import ReconnectingWebSocket from 'reconnecting-websocket';
-import WS from 'ws';
 
 const options = {
-    WebSocket: WS, // custom WebSocket constructor
     connectionTimeout: 1000,
     // maxRetries: 10,
 };

@@ -17,7 +17,6 @@
     "note": "echo 'use just. See README.md'"
   },
   "dependencies": {
-    "reconnecting-websocket": "^4.4.0",
-    "ws": "^8.2.2"
+    "reconnecting-websocket": "^4.4.0"
   }
 }
