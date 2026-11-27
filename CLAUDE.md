@@ -4,7 +4,7 @@ Home Assistant (HA) and a websocket relay. The relay exposes the HA websocket AP
 
 ## Deployment
 
-- Runs on a Raspberry Pi: `ssh pi1` (hostname `raspberrypi`).
+- Runs on a Raspberry Pi 5, Debian 13 trixie: `ssh pi1` (Tailscale SSH) or `ssh dion@192.168.4.137` (LAN, normal sshd, key auth). Hostname `raspberrypi`.
 - Deployed directory on the Pi: `~/metaframe-home-assistant` (a git clone of `github.com/metapages/metaframe-home-assistant`, tracks `main`).
 - Start/stop on the Pi: `just run` / `just down` (docker compose).
 - After `git pull` on the Pi, run `docker compose restart websocket-relay`. `index.js` is a single-file bind mount, and git replaces the file, so the container keeps the old file.
@@ -84,5 +84,16 @@ Other issues found:
 - Relay: Node 26 (`node:26-alpine3.24`), no `ws` dependency (uses Node's global `WebSocket`). Dependabot alerts fixed.
 - Pi: `apt full-upgrade` in Debian 12 bookworm (oldstable), then reboot. Kernel 6.12.115, Docker 29.10.1, compose plugin 5.8.1.
 - Run long apt commands on the Pi with `nohup` in the background. An SSH timeout can kill apt.
-- The apt repo `https://proget.makedeb.org prebuilt-mpr` is no longer signed. `apt update` shows an error for it. Remove it if not needed.
-- Not done: upgrade to Debian 13 trixie. Do it with someone at the Pi.
+
+## Update 2026-11-27 (Debian 13 trixie)
+
+- Pi upgraded Debian 12 bookworm → 13 trixie. Kernel 6.18.60, OpenSSH 10.0, Docker 29.10.1, Tailscale 1.104.7.
+- Backups before the upgrade, on the Mac in `~/backups/raspberrypi/2026-11-27/` (mode 700, contains secrets):
+  - `rootfs.tar.zst`: full `/` and `/boot/firmware`, without `/var/lib/docker`.
+  - `ha-stack-stopped.tar.zst`: `~/metaframe-home-assistant` (config, `.env`), taken with containers stopped.
+  - `packages.txt`, `apt-boot-config.tar`: package selections, apt sources, `config.txt`, `cmdline.txt`.
+- Upgrade scripts ran as `systemd-run` units (`trixie-upgrade`, `trixie-resume`), log in `/var/log/trixie-upgrade.log` on the Pi.
+- File conflict during upgrade: Debian `lxpanel` vs Raspberry Pi `lxplug-batt`. Fixed with `dpkg --force-overwrite`.
+- Apt sources now trixie. Tailscale source changed to `pkgs.tailscale.com/stable/debian trixie`. makedeb repo disabled (`prebuilt-mpr.list.disabled`); `just` now comes from Debian.
+- Firefox was removed by the upgrade (desktop only, not needed). `lxde` metapackage is held back (desktop only).
+- The Mac's `~/.ssh/id_ed25519.pub` is in the Pi's `~/.ssh/authorized_keys` for LAN SSH.
