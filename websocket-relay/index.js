@@ -38,7 +38,6 @@ ws_ha.addEventListener('message', ({ data }) => {
         case "auth_required":
             console.log(`👉 message ${WSS_HA} ${data}`);
             // Authenticate here, keep it local, we'll expose the raw API to an obfuscated URL
-            // HA closes the connection if auth is sent before auth_required
             ws_ha.send(JSON.stringify({ "type": "auth", "access_token": HA_TOKEN }));
             break;
         case "auth_ok":

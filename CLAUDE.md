@@ -7,6 +7,7 @@ Home Assistant (HA) and a websocket relay. The relay exposes the HA websocket AP
 - Runs on a Raspberry Pi: `ssh pi1` (hostname `raspberrypi`).
 - Deployed directory on the Pi: `~/metaframe-home-assistant` (a git clone of `github.com/metapages/metaframe-home-assistant`, same commit as this repo, `1c94dcc`).
 - Start/stop on the Pi: `just run` / `just down` (docker compose).
+- After `git pull` on the Pi, run `docker compose restart websocket-relay`. `index.js` is a single-file bind mount, and git replaces the file, so the container keeps the old file.
 - Containers (both `network_mode: host`, `restart: unless-stopped`):
   - `homeassistant`: image `ghcr.io/home-assistant/home-assistant:stable`, config in `./config` (only on the Pi, not in git).
   - `metaframe-home-assistant-websocket-relay-1`: built from `websocket-relay/`. Runs `just dev` → watchexec → `node index.js`.
@@ -63,8 +64,6 @@ Next steps (not done yet):
 
 Other issues found:
 
-- HA version is 2025.9.1 (old). Upgrade on the Pi: `docker compose pull && docker compose up -d`.
-- The Plex integration logs connection errors every 10 min. Remove it if not used.
 - The Pi has no RTC. After boot, log timestamps can show an old date (for example 2025-10-27) until NTP syncs. Do not trust relay log dates near a reboot.
 
 ## Update 2026-11-26 (later)
@@ -72,4 +71,10 @@ Other issues found:
 - Bulbs are `available` again (last seen ~21:47 UTC).
 - Token fixed: relay reads `HA_TOKEN` from env. docker compose passes it from `~/metaframe-home-assistant/.env` on the Pi (mode 600, not in git).
 - New token: long-lived, client name `websocket-relay-2026-11-26`, 10 years. The old leaked token (`ec0da9f2…`) is deleted in HA.
-- `index.js` and `docker-compose.yml` were copied to the Pi with scp. They are not committed yet. After commit + push, run `git pull` on the Pi.
+- Changes committed on branch `get-working`. The Pi tracks `get-working`.
+
+## Update 2026-11-27
+
+- HA upgraded 2025.9.1 → 2026.11.3 (`docker compose pull home-assistant && docker compose up -d home-assistant`). Config backup before upgrade: `~/ha-config-backup-2026-11-27.tgz` on the Pi.
+- Plex integration removed.
+- HA 2026.11 closes the websocket if any non-auth message arrives before `auth_ok`. A router client sends `get_states` often, so the relay now queues requests until `auth_ok` (max 100).
