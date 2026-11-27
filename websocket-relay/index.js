@@ -24,9 +24,6 @@ let requestId = 1;
 
 ws_ha.addEventListener('open', () => {
     console.log(`🟢 OPEN ${WSS_HA}`)
-    // Authenticate here, keep it local, we'll expose the raw API to an obfuscated URL
-    const authResponse = { "type": "auth", "access_token": HA_TOKEN };
-    ws_ha.send(JSON.stringify(authResponse));
 });
 ws_relay.addEventListener('open', () => {
     console.log(`🟢 OPEN ${WSS_RELAY}`)
@@ -37,7 +34,10 @@ ws_ha.addEventListener('message', ({ data }) => {
     switch (message.type) {
         case "auth_required":
             console.log(`👉 message ${WSS_HA} ${data}`);
-            break; //ignored here
+            // Authenticate here, keep it local, we'll expose the raw API to an obfuscated URL
+            // HA closes the connection if auth is sent before auth_required
+            ws_ha.send(JSON.stringify({ "type": "auth", "access_token": HA_TOKEN }));
+            break;
         case "auth_ok":
             console.log(`👉 message ${WSS_HA} ${data}`);
             ws_ha.send(JSON.stringify({ "id": ++requestId, "type": "get_services" }));
