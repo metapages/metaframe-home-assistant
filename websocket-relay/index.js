@@ -8,9 +8,11 @@ const options = {
 const WSS_HA = process.env.WSS_HA;
 const WSS_RELAY = process.env.WSS_RELAY;
 const HA_TOKEN = process.env.HA_TOKEN;
-if (!HA_TOKEN) {
-    console.error("HA_TOKEN is not set");
-    process.exit(1);
+for (const name of ["HA_TOKEN", "WSS_RELAY"]) {
+    if (!process.env[name]) {
+        console.error(`${name} is not set`);
+        process.exit(1);
+    }
 }
 
 console.log(`WEBSOCKET RELAY: ${WSS_HA} <=> ${WSS_RELAY}`);

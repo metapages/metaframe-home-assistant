@@ -27,6 +27,7 @@ services:
     environment:
       - "PORT_HOME_ASSISTANT=${PORT_HOME_ASSISTANT:-8123}"
       - "HA_TOKEN=${HA_TOKEN}"
+      - "WSS_RELAY=${WSS_RELAY}"
     volumes:
       - ./websocket-relay/index.js:/repo/index.js
       - ./websocket-relay/justfile:/repo/justfile
